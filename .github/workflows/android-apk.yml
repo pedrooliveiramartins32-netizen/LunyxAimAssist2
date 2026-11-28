@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -26,14 +27,51 @@ jobs:
           unzip -o LunyxAimAssist_novo.zip -d projeto
           find projeto -name settings.gradle.kts -print
 
-      - name: Encontrar pasta do projeto
+      - name: Encontrar projeto
         run: |
           PROJECT_DIR=$(dirname "$(find projeto -name settings.gradle.kts | head -n 1)")
           if [ -z "$PROJECT_DIR" ]; then
-            echo "Projeto Gradle não encontrado no ZIP."
+            echo "Projeto não encontrado."
             exit 1
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Corrigir versões Java e Kotlin
+        run: |
+          cat > "$PROJECT_DIR/app/build.gradle.kts" <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          android {
+              namespace = "com.lunyx.aimassist"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.lunyx.aimassist"
+                  minSdk = 29
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.mlkit:object-detection:17.0.2")
+          }
+          EOF
 
       - name: Configurar Android SDK
         run: |
